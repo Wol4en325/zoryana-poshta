@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Зоряна пошта — створи свій лист</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #061318; color: #f6ecd8; font: 16px/1.4 system-ui, sans-serif; height: 100dvh; display: grid; grid-template-columns: minmax(340px, 460px) 1fr; }
+  #panel { overflow-y: auto; padding: 22px 20px 120px; border-right: 1px solid #e6bd7333; }
+  h1 { font: italic 500 30px Georgia, serif; color: #e6bd73; }
+  h2 { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #e6bd73; margin: 26px 0 10px; }
+  p.note { font-size: 13px; opacity: .65; margin-top: 6px; }
+  label { display: block; font-size: 13px; opacity: .85; margin-bottom: 10px; }
+  input[type=text], input[type=date], textarea, select { width: 100%; margin-top: 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid #e6bd7340; background: #0b2229; color: inherit; font: inherit; }
+  textarea { resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .file { cursor: pointer; border: 1px solid #e6bd7355; background: #0b2229; color: inherit; border-radius: 30px; padding: 8px 14px; font: inherit; font-size: 14px; }
+  button.on { background: #e6bd73; color: #061318; border-color: #e6bd73; }
+  .checks label { display: flex; gap: 10px; align-items: center; font-size: 15px; }
+  #save { width: 100%; padding: 14px; margin-top: 26px; font-weight: 700; background: #e6bd73; color: #061318; }
+  #result, #mine { margin-top: 14px; }
+  .link { border: 1px solid #e6bd7340; border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 13px; }
+  .link input { margin: 4px 0 8px; font-size: 12px; }
+  #view { display: flex; flex-direction: column; min-width: 0; height: 100dvh; }
+  #stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; }
+  #stage.fixed iframe { position: absolute; left: 50%; top: 50%; border-radius: 18px; box-shadow: 0 0 0 2px #e6bd7366; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 14px; }
+  input[type=color] { width: 100%; height: 40px; margin-top: 4px; border: 0; background: none; }
+  .thumb { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .thumb img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
+  .thumb input { margin: 0; }
+  #tabs { display: none; }
+  
+  @media (max-width: 860px) {
+    body { grid-template-columns: 1fr; }
+    #view { display: none; }
+    body.look #panel { display: none; }
+    body.look #view { display: flex; }
+    body.look #tabs { left: auto; right: 14px; bottom: 58px; transform: none; }
+    [data-device] { display: none; }
+    #tabs { display: block; position: fixed; z-index: 5; left: 50%; bottom: 14px; transform: translateX(-50%); background: #e6bd73; color: #061318; font-weight: 700; box-shadow: 0 6px 20px #000a; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>Зоряна пошта</h1>
+  <p class="note">Створи свій лист і надішли посиланням. Без реєстрації.</p>
+
+  <button type="button" id="reset">↺ Скинути все</button>
+
+  <h2>✨ Скласти за описом</h2>
+  <label>Напиши коротко, кому й з якої нагоди<textarea rows="3" id="wish" maxlength="600" placeholder="Напр.: мамі на день народження, любить квіти й каву, звати Оля"></textarea></label>
+  <button type="button" id="generate">Скласти лист ✨</button>
+  <p class="note" id="genNote">Складається із заготовок прямо в браузері. Натисни ще раз — буде інший варіант. Тексти можна підправити нижче.</p>
+
+  <h2>Для кого</h2><div class="chips" id="templates"></div>
+  <h2>Тема й фон</h2><div class="chips" data-pick="theme"></div>
+  <div class="two" style="margin-top:12px">
+    <label>Свій колір фону<input type="color" data-color="bg"></label>
+    <label>Свій колір акценту<input type="color" data-color="accent"></label>
+  </div>
+  <button type="button" id="nocolor">Кольори з теми</button>
+  <h2>Задня картинка</h2><div class="chips" data-pick="backdrop"></div>
+  <div style="margin-top:8px"><label class="file" style="display:inline-block">Своє фото на фон<input type="file" id="bgfile" accept="image/*" hidden></label> <button type="button" id="nobg">Прибрати</button></div>
+  <p class="note" id="bgNote"></p>
+  <label style="margin-top:8px">Затемнення фону<input type="range" data-key="dim" min="0" max="85" style="width:100%"></label>
+
+  <h2>Запрошення пограти</h2>
+  <label>У яку гру (порожньо — без запрошення)<input type="text" data-inv="game" maxlength="60"></label>
+  <div class="two">
+    <label>Коли<input type="text" data-inv="when" maxlength="60"></label>
+    <label>Де<input type="text" data-inv="where" maxlength="60"></label>
+  </div>
+  <h2>Міні-гра в листі</h2><div class="chips" id="games"></div>
+  <label style="margin-top:8px">Що написати після перемоги<input type="text" id="prize" maxlength="120"></label>
+
+  <h2>Фінальна сцена</h2><div class="chips" data-pick="scene"></div>
+  <h2>Ефект на фоні</h2><div class="chips" data-pick="effect"></div>
+  <h2>Конверт</h2><div class="chips" data-pick="paper"></div>
+  <h2>Печатка</h2><div class="chips" data-pick="seal"></div><div class="chips" data-pick="mark" style="margin-top:8px"></div>
+  <h2>Марка</h2><div class="chips" data-pick="stamp"></div>
+  <h2>Шрифти</h2>
+  <label>Рукописний (сам лист)<select data-key="hand"></select></label>
+  <label>Заголовки<select data-key="serif"></select></label>
+  <h2>Що буде в листі</h2><div class="checks" id="blocks"></div>
+
+  <h2>Фото</h2>
+  <label class="file" style="display:inline-block">Вибрати фото<input type="file" id="photo" accept="image/*" hidden></label>
+  <button id="nophoto">Прибрати</button>
+  <p class="note" id="photoNote"></p>
+
+  <h2>Додаткові фото в листі (до 4)</h2>
+  <label class="file" style="display:inline-block">Додати фото<input type="file" id="more" accept="image/*" multiple hidden></label>
+  <div id="galleryList"></div>
+
+  <h2>Запитання в кінці</h2>
+  <label>Запитання (порожньо — без нього)<input type="text" data-q="text" maxlength="120" placeholder="Підеш зі мною на побачення?"></label>
+  <div class="two">
+    <label>Кнопка «так»<input type="text" data-q="yes" maxlength="24"></label>
+    <label>Кнопка «ні» (тікає)<input type="text" data-q="no" maxlength="24"></label>
+  </div>
+  <label>Що показати після «так»<input type="text" data-q="answer" maxlength="120"></label>
+
+  <h2>Дрібниці</h2>
+  <label>Мелодія<select data-key="tune"></select></label>
+  <div class="two">
+    <label>Значок при дотику<input type="text" data-key="tap" maxlength="2"></label>
+    <label>Не відкривати до дати<input type="date" data-key="openAt"></label>
+  </div>
+
+  <h2>Конверт і вітання</h2>
+  <div class="two">
+    <label>Кому<input type="text" data-key="name" maxlength="40"></label>
+    <label>Від (кого)<input type="text" data-key="from" maxlength="60"></label>
+  </div>
+  <label>Напис при вході<input type="text" data-key="intro" maxlength="90"></label>
+  <label>Заголовок<input type="text" data-key="title" maxlength="50"></label>
+  <label>Під заголовком<input type="text" data-key="sub" maxlength="90"></label>
+  <div class="two">
+    <label>Штемпель<input type="text" data-key="postmark" maxlength="16"></label>
+    <label>На аркуші<input type="text" data-key="sheet" maxlength="20"></label>
+  </div>
+
+  <h2>Лист</h2>
+  <div class="chips" data-pick="size" style="margin-bottom:10px"></div>
+  <div class="checks"><label><input type="checkbox" id="lined">Папір у лінійку</label></div>
+  <label>Текст (порожній рядок — новий абзац)<textarea rows="10" data-paras="letter"></textarea></label>
+  <label>Підпис<input type="text" data-key="sign" maxlength="90"></label>
+  <label>P.S.<input type="text" data-key="ps" maxlength="300"></label>
+  <label>Картки — по одній у рядку (до 8)<textarea rows="4" data-lines="cards"></textarea></label>
+  <label>Разом / дружимо з (для лічильника днів)<input type="date" data-key="since"></label>
+
+  <h2>Фінальна сцена: тексти</h2>
+  <label>Кнопка до сцени<input type="text" data-key="miss" maxlength="60"></label>
+  <label>Заголовок сцени<input type="text" data-key="galaxyTitle" maxlength="60"></label>
+  <label>Слова в сцені — по одному в рядку<textarea rows="5" data-lines="words"></textarea></label>
+  <label>Компліменти на дотик — по одному в рядку<textarea rows="4" data-lines="compliments"></textarea></label>
+  <div class="two">
+    <label>Кнопка фото<input type="text" data-key="morph" maxlength="40"></label>
+    <label>Підпис під фото<input type="text" data-key="photoCaption" maxlength="30"></label>
+  </div>
+  <label>Заголовок над фото<input type="text" data-key="caption" maxlength="60"></label>
+
+  <button id="save">Отримати посилання ✦</button>
+  <p class="note">Лист шифрується у твоєму браузері. Прочитати його можна лише за посиланням, а змінити — лише за твоїм посиланням для редагування.</p>
+  <div id="result"></div>
+  <div id="mine"></div>
+</div>
+<div id="view"><div id="stage"><iframe id="frame" title="Перегляд листа" allow="autoplay"></iframe></div><div id="bar"><button id="replay">↻ З початку</button><button data-device="">Авто</button><button data-device="390x780">Телефон</button><button data-device="1280x760">Комп’ютер</button></div></div>
+<button id="tabs">👁 Переглянути</button>
+
+<script src="shared.js"></script>
+<script src="scenes.js"></script>
+<script src="games.js"></script>
+<script src="generator.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const all = q => document.querySelectorAll(q);
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* немає місця — не страшно */ } },
+};
+Object.entries(GAME_LABELS).forEach(([k, label]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.dataset.g = k; b.onclick = () => { C.game.type = k; marks(); refresh(); }; document.getElementById("games").append(b); });
+const fresh = template => ({ ...structuredClone(TEMPLATES[template]), template });
+let C = fresh("pair"), editing = null, timer;   // editing = { id, key, token }, якщо правимо готовий лист
+
+const CHOICES = {
+  theme: Object.entries(THEMES).map(([k, v]) => [k, v.label]), effect: Object.entries(EFFECTS),
+  paper: Object.entries(PAPERS).map(([k, v]) => [k, v[0]]), seal: Object.entries(SEALS).map(([k, v]) => [k, v[0]]),
+  mark: MARKS.map(x => [x, x]), backdrop: Object.entries(BACKDROPS), stamp: STAMPS.map(x => [x, x]), scene: Object.entries(SCENE_LABELS), size: Object.entries(SIZES),
+};
+const chip = (text, click) => Object.assign(document.createElement("button"), { type: "button", textContent: text, onclick: click });
+Object.entries(TEMPLATES).forEach(([k, t]) => {
+  const b = chip(t.label, () => {
+    if (C.template !== k && !confirm("Замінити тексти й оформлення на шаблон? Фото залишиться.")) return;
+    C = { ...fresh(k), photo: C.photo, gallery: C.gallery, bgPhoto: C.bgPhoto }; fill(); refresh();
+  });
+  b.dataset.v = k; $("templates").append(b);
+});
+all("[data-pick]").forEach(box => CHOICES[box.dataset.pick].forEach(([v, label]) => {
+  const b = chip(label, () => { C[box.dataset.pick] = v; marks(); refresh(); });
+  b.dataset.v = v; box.append(b);
+}));
+Object.entries(TUNES).forEach(([k, v]) => document.querySelector("[data-key=tune]").add(new Option(v[0], k)));
+[["hand", HANDS], ["serif", SERIFS]].forEach(([k, list]) => list.forEach(f => document.querySelector(`[data-key=${k}]`).add(new Option(f))));
+Object.entries(BLOCKS).forEach(([k, label]) => {
+  const l = document.createElement("label"), i = Object.assign(document.createElement("input"), { type: "checkbox" });
+  i.dataset.block = k;
+  i.onchange = () => { C.blocks[k] = i.checked; refresh(); };
+  l.append(i, label); $("blocks").append(l);
+});
+
+function marks() {
+  all("#games button").forEach(b => b.classList.toggle("on", b.dataset.g === C.game?.type));
+  $("bgNote").textContent = C.bgPhoto ? "Своє фото на фоні ✓ (замінює картинку)" : "";
+  all("#templates button").forEach(b => b.classList.toggle("on", b.dataset.v === C.template));
+  all("[data-pick] button").forEach(b => b.classList.toggle("on", b.dataset.v === C[b.parentElement.dataset.pick]));
+  $("photoNote").textContent = C.photo ? "Фото додано ✓" : "Без фото кнопка «Зібрати» не з’явиться.";
+}
+function fill() {
+  C.gallery ||= [];
+  const t = TEMPLATES[C.template];
+  C.game = { ...t.game, ...C.game }; C.invite = { ...t.invite, ...C.invite };
+  C.backdrop ||= t.backdrop; C.dim ??= t.dim;
+  all("[data-inv]").forEach(e => e.value = C.invite[e.dataset.inv]);
+  $("prize").value = C.game.prize;
+  C.question = { ...TEMPLATES[C.template].question, ...C.question };
+  all("[data-q]").forEach(e => e.value = C.question[e.dataset.q]);
+  all("[data-color]").forEach(e => e.value = C[e.dataset.color] || THEMES[C.theme][e.dataset.color === "bg" ? "night" : "gold"]);
+  $("lined").checked = !!C.lined;
+  showGallery();
+  all("[data-key]").forEach(e => e.value = C[e.dataset.key]);
+  all("[data-lines]").forEach(e => e.value = C[e.dataset.lines].join("\n"));
+  all("[data-paras]").forEach(e => e.value = C[e.dataset.paras].join("\n\n"));
+  all("[data-block]").forEach(e => e.checked = C.blocks[e.dataset.block]);
+  marks();
+}
+all("[data-key]").forEach(e => e.addEventListener("input", () => { C[e.dataset.key] = e.value; refresh(); }));
+all("[data-lines]").forEach(e => e.addEventListener("input", () => { C[e.dataset.lines] = e.value.split("\n"); refresh(); }));
+all("[data-paras]").forEach(e => e.addEventListener("input", () => { C[e.dataset.paras] = e.value.split(/\n\s*\n/); refresh(); }));
+
+all("[data-q]").forEach(e => e.addEventListener("input", () => { C.question[e.dataset.q] = e.value; refresh(); }));
+all("[data-color]").forEach(e => e.addEventListener("input", () => { C[e.dataset.color] = e.value; refresh(); }));
+$("nocolor").onclick = () => { C.bg = C.accent = ""; fill(); refresh(); };
+$("lined").onchange = () => { C.lined = $("lined").checked; refresh(); };
+
+async function shrinkImage(file, max, quality) {
+  const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", quality);
+}
+function showGallery() {
+  $("galleryList").replaceChildren(...C.gallery.map((g, i) => {
+    const row = Object.assign(document.createElement("div"), { className: "thumb" });
+    const cap = Object.assign(document.createElement("input"), { type: "text", value: g.cap, maxLength: 40, placeholder: "Підпис" });
+    cap.oninput = () => { g.cap = cap.value; refresh(); };
+    row.append(Object.assign(new Image(), { src: g.src }), cap, chip("✕", () => { C.gallery.splice(i, 1); showGallery(); refresh(); }));
+    return row;
+  }));
+}
+$("more").onchange = async e => {
+  for (const file of [...e.target.files].slice(0, 4 - C.gallery.length)) {
+    try { C.gallery.push({ src: await shrinkImage(file, 800, .8), cap: "" }); } catch { alert("Не вдалося прочитати один із файлів."); }
+  }
+  e.target.value = ""; showGallery(); refresh();
+};
+
+all("[data-inv]").forEach(e => e.addEventListener("input", () => { C.invite[e.dataset.inv] = e.value; refresh(); }));
+$("prize").oninput = () => { C.game.prize = $("prize").value; refresh(); };
+$("bgfile").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try { C.bgPhoto = await shrinkImage(file, 1280, .72); marks(); refresh(); } catch { $("bgNote").textContent = "Не вдалося прочитати файл."; }
+  e.target.value = "";
+};
+$("nobg").onclick = () => { C.bgPhoto = ""; marks(); refresh(); };
+all('[data-pick="backdrop"] button').forEach(b => b.addEventListener("click", () => { C.bgPhoto = ""; marks(); }));
+
+// перегляд у розмірі телефона чи комп’ютера масштабується під вільне місце
+let device = "";
+function scaleFrame() {
+  const f = $("frame"), box = $("stage");
+  box.classList.toggle("fixed", !!device);
+  if (!device) return f.removeAttribute("style");
+  const [w, h] = device.split("x").map(Number), k = Math.min((box.clientWidth - 24) / w, (box.clientHeight - 24) / h);
+  Object.assign(f.style, { width: w + "px", height: h + "px", transform: `translate(-50%, -50%) scale(${k})` });
+}
+all("[data-device]").forEach(b => b.onclick = () => { device = b.dataset.device; all("[data-device]").forEach(x => x.classList.toggle("on", x === b)); scaleFrame(); });
+document.querySelector('[data-device=""]').classList.add("on");
+new ResizeObserver(scaleFrame).observe($("stage"));
+
+// фото зменшуємо прямо в браузері
+$("photo").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    C.photo = await shrinkImage(file, 1280, .86); marks(); refresh();
+  } catch { $("photoNote").textContent = "Не вдалося прочитати файл. Спробуй JPG або PNG."; }
+  e.target.value = "";
+};
+$("nophoto").onclick = () => { C.photo = ""; marks(); refresh(); };
+
+/* ---------- живий перегляд ---------- */
+const reload = intro => $("frame").src = `letter.html?preview&t=${Date.now()}${intro === true ? "&intro" : ""}`;
+$("replay").onclick = () => reload(true);
+function refresh(delay = 900) {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    if (!editing) store.set("draft", C);
+    if (getComputedStyle($("view")).display !== "none") reload();
+  }, delay);
+}
+addEventListener("message", e => {
+  if (e.origin === location.origin && e.source === $("frame").contentWindow && e.data?.ready)
+    e.source.postMessage({ letter: C }, location.origin);
+});
+$("tabs").onclick = () => {
+  const look = document.body.classList.toggle("look");
+  $("tabs").textContent = look ? "✎ Редагувати" : "👁 Переглянути";
+  look ? reload() : $("frame").removeAttribute("src");
+};
+
+/* ---------- збереження та мої листи (список лише в цьому браузері) ---------- */
+const links = l => ({ view: `${location.origin}/letter.html#${l.id}.${l.key}`, edit: `${location.origin}/#edit=${l.id}.${l.key}.${l.token}` });
+function linkBox(title, url) {
+  const wrap = document.createElement("div"), input = Object.assign(document.createElement("input"), { type: "text", value: url, readOnly: true });
+  const copy = chip("Копіювати", () => { input.select(); navigator.clipboard.writeText(url).then(() => copy.textContent = "Скопійовано ✓"); });
+  wrap.append(title, input, copy);
+  return wrap;
+}
+function showResult(l) {
+  const box = Object.assign(document.createElement("div"), { className: "link" }), { view, edit } = links(l);
+  const warn = Object.assign(document.createElement("p"), { className: "note", textContent: "Посилання для редагування збережи в себе й нікому не надсилай. Відновити його неможливо." });
+  box.append(linkBox("Надішли це отримувачу:", view), document.createElement("br"), linkBox("Твоє посилання для редагування:", edit), warn);
+  $("result").replaceChildren(box);
+}
+function showMine() {
+  const mine = store.get("mine", []);
+  $("mine").replaceChildren(...(mine.length ? [Object.assign(document.createElement("h2"), { textContent: "Мої листи" })] : []), ...mine.map(l => {
+    const box = Object.assign(document.createElement("div"), { className: "link", textContent: `${l.name} · ${l.date} ` });
+    box.append(chip("Редагувати", () => { location.hash = `edit=${l.id}.${l.key}.${l.token}`; }), " ", chip("Видалити", async () => {
+      if (!confirm("Видалити лист назавжди? Посилання перестане працювати.")) return;
+      try { await api("/" + l.id, { method: "DELETE", headers: { "x-edit-token": l.token } }); }
+      catch (e) { if (e.status !== 404) return alert("Не вдалося видалити. Спробуй ще раз."); }
+      store.set("mine", store.get("mine", []).filter(x => x.id !== l.id));
+      if (editing?.id === l.id) { editing = null; history.replaceState(null, "", "/"); $("save").textContent = "Отримати посилання ✦"; $("result").replaceChildren(); }
+      showMine();
+    }));
+    return box;
+  }));
+}
+const genStart = { note: $("genNote").textContent, button: $("generate").textContent };
+$("reset").onclick = () => {
+  if (!confirm("Скинути все до початку? Незбережені тексти й фото зникнуть. Збережені листи залишаться.")) return;
+  C = fresh("pair"); editing = null; history.replaceState(null, "", "/");
+  $("wish").value = ""; $("genNote").textContent = genStart.note; $("generate").textContent = genStart.button;
+  $("save").textContent = "Отримати посилання ✦"; $("result").replaceChildren();
+  fill(); refresh(0);
+};
+
+$("save").onclick = async () => {
+  const button = $("save"), label = button.textContent;
+  button.disabled = true; button.textContent = "Зберігаю…";
+  try {
+    const letter = clean(C), key = editing?.key || newKey(), data = await encrypt(letter, key);
+    if (editing) await api("/" + editing.id, { method: "PUT", headers: { "x-edit-token": editing.token }, body: data });
+    else editing = { ...await api("", { method: "POST", body: data }), key };
+    const mine = store.get("mine", []).filter(x => x.id !== editing.id);
+    mine.unshift({ ...editing, name: letter.name, date: new Date().toLocaleDateString("uk-UA") });
+    store.set("mine", mine);
+    history.replaceState(null, "", `/#edit=${editing.id}.${editing.key}.${editing.token}`);
+    showResult(editing); showMine();
+    button.textContent = "Зберегти зміни ✦";
+  } catch (e) {
+    button.textContent = label;
+    alert(e.status === 413 ? "Лист завеликий. Спробуй менше фото." : e.status === 429 ? "Забагато спроб. Зачекай хвилину." : "Не вдалося зберегти. Перевір інтернет і спробуй ще раз.");
+  }
+  button.disabled = false;
+};
+
+$("generate").onclick = () => {
+  const wish = $("wish").value.trim();
+  if (wish.length < 3) return $("genNote").textContent = "Напиши хоч пару слів: кому лист.";
+  C = clean({ ...makeLetter(wish), photo: C.photo, gallery: C.gallery, bgPhoto: C.bgPhoto, since: C.since });
+  fill(); refresh(0);
+  $("genNote").textContent = "Готово ✓ Не те — натисни ще раз або підправ тексти нижче.";
+  $("generate").textContent = "Інший варіант ↻";
+};
+
+async function open_() {
+  const m = location.hash.match(/^#edit=([\w-]+)\.([\w-]+)\.([\w-]+)$/);
+  if (m) {
+    try {
+      C = clean(await loadLetter(m[1], m[2]));
+      editing = { id: m[1], key: m[2], token: m[3] };
+      $("save").textContent = "Зберегти зміни ✦"; showResult(editing);
+    } catch { alert("Не вдалося відкрити цей лист."); }
+  } else C = { ...fresh("pair"), ...store.get("draft", {}) };
+  fill(); showMine(); refresh(0);
+}
+addEventListener("hashchange", () => location.reload());
+open_();
+</script>
+</body>
+</html>
