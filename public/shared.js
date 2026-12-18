@@ -19,13 +19,8 @@ const STAMPS = ["❤️", "🌷", "🐱", "🌙", "☀️", "🍀", "🧸", "�
 const EFFECTS = { confetti: "Конфеті", bubbles: "Бульбашки", fireflies: "Світлячки", games: "Джойстики", stars: "Зорі", petals: "Пелюстки", snow: "Сніг", hearts: "Сердечка", none: "Без ефектів" };
 const HANDS = ["Caveat", "Marck Script", "Bad Script", "Neucha", "Pacifico", "Amatic SC"];
 const SERIFS = ["Cormorant Garamond", "Playfair Display", "Lora"];
-const BLOCKS = { intro: "Анімація при вході", photo: "Фото", cards: "Картки-причини", days: "Лічильник днів", galaxy: "Фінальна сцена", music: "Музика" };
+const BLOCKS = { intro: "Анімація при вході", photo: "Фото", cards: "Картки-причини", days: "Лічильник днів", galaxy: "Фінальна сцена", music: "Музика", reply: "Кнопка «Відповісти»" };
 
-const TUNES = {
-  box: ["Музична скринька", [523, 659, 784, 988, 880, 784, 659, 0, 587, 698, 880, 1047, 988, 784, 659, 0]],
-  lull: ["Колискова", [392, 0, 392, 466, 0, 392, 0, 466, 523, 0, 622, 587, 523, 466, 0, 0]],
-  party: ["Святкова", [523, 523, 659, 784, 0, 659, 784, 1047, 880, 784, 0, 659, 587, 659, 523, 0]],
-};
 const SIZES = { s: "Дрібніший", m: "Звичайний", l: "Більший" };
 const base = {
   backdrop: "none", bgPhoto: "", dim: 35, game: { type: "none", prize: "" }, invite: { game: "", when: "", where: "" },
@@ -121,6 +116,8 @@ function clean(raw) {
   C.scene = one(C.scene, ["galaxy", "garden", "balloons", "cake", "tree", "arcade"], t.scene);
   C.tune = one(C.tune, Object.keys(TUNES), t.tune);
   C.size = one(C.size, Object.keys(SIZES), "m");
+  C.music = typeof C.music === "string" && C.music.length < 2_800_000 && /^data:audio\/(mpeg|mp4|ogg|wav|webm|aac);base64,[A-Za-z0-9+/=]+$/.test(C.music) ? C.music : "";
+  C.musicName = C.music ? String(C.musicName || "").slice(0, 80) : "";
   C.lined = C.lined === true;
   C.tap = text(C.tap, t.tap, 4) || "❤";
   for (const k of ["bg", "accent"]) C[k] = /^#[0-9a-f]{6}$/i.test(C[k]) ? C[k] : "";
@@ -133,11 +130,18 @@ function clean(raw) {
   C.bgPhoto = picture(C.bgPhoto) ? C.bgPhoto : "";
   C.dim = Math.min(85, Math.max(0, Number(C.dim) || 0));
   const gm = { ...t.game, ...C.game }, iv = { ...t.invite, ...C.invite };
-  C.game = { type: one(gm.type, ["none", "catch", "memory", "xo"], "none"), prize: text(gm.prize, "", 120) };
+  C.game = { type: one(gm.type, ["none", "catch", "memory", "xo", "puzzle"], "none"), prize: text(gm.prize, "", 120) };
   C.invite = { game: text(iv.game, "", 60), when: text(iv.when, "", 60), where: text(iv.where, "", 60) };
   C.blocks = Object.fromEntries(Object.keys(BLOCKS).map(k => [k, C.blocks?.[k] !== false]));
   C.since = /^\d{4}-\d\d-\d\d$/.test(C.since) ? C.since : "";
   C.photo = /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(C.photo) ? C.photo : "";
+  C.lang = one(C.lang, ["uk", "en", "pl"], "uk");
+  C.voice = typeof C.voice === "string" && C.voice.length < 900_000 && /^data:audio\/(mpeg|mp4|ogg|wav|webm|aac);base64,[A-Za-z0-9+/=]+$/.test(C.voice) ? C.voice : "";
+  C.timeline = (Array.isArray(C.timeline) ? C.timeline : []).slice(0, 5)
+    .map(x => ({ date: text(x?.date, "", 24), text: text(x?.text, "", 140), photo: picture(x?.photo) ? x.photo : "" })).filter(x => x.date || x.text || x.photo);
+  C.openWhen = (Array.isArray(C.openWhen) ? C.openWhen : []).slice(0, 5)
+    .map(x => ({ label: text(x?.label, "", 40), text: text(x?.text, "", 500) })).filter(x => x.label.trim() && x.text.trim());
+  C.scratch = { label: text(C.scratch?.label, "", 60), text: text(C.scratch?.text, "", 120) };
   return C;
 }
 
@@ -162,8 +166,11 @@ async function api(path, options) {
   if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { status: r.status });
   return r.json();
 }
-async function loadLetter(id, key) {
-  const all = unb64((await api("/" + encodeURIComponent(id))).data);
+async function decrypt(data, key) {
+  const all = unb64(data);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(0, 12) }, await importKey(key), all.subarray(12));
   return JSON.parse(new TextDecoder().decode(plain));
+}
+async function loadLetter(id, key) {
+  return decrypt((await api("/" + encodeURIComponent(id))).data, key);
 }

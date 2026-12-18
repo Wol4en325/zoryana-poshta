@@ -1,13 +1,13 @@
 // Міні-ігри всередині листа. renderGame(тип, блок, { prize, burst })
-const GAME_LABELS = { none: "Без гри", catch: "Злови сердечка", memory: "Знайди пари", xo: "Хрестики-нулики" };
+const GAME_LABELS = { none: "Без гри", catch: "Злови сердечка", memory: "Знайди пари", xo: "Хрестики-нулики", puzzle: "Склади фото" };
 
-function renderGame(type, box, { prize, burst }) {
+function renderGame(type, box, { prize, burst, image }) {
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text || "" });
-  const title = el("p", "game-title", GAME_LABELS[type]), status = el("p", "game-status"), area = el("div", "game-area");
-  const again = el("button", "btn", "Грати");
+  const title = el("p", "game-title", L.games[type]), status = el("p", "game-status"), area = el("div", "game-area");
+  const again = el("button", "btn", L.play);
   box.replaceChildren(title, status, area, again);
   const win = () => {
-    status.textContent = prize || "Перемога! 🎉";
+    status.textContent = prize || L.win;
     for (let i = 0; i < 4; i++) setTimeout(() => burst(innerWidth * (.2 + Math.random() * .6), innerHeight * (.25 + Math.random() * .4), 18), i * 200);
   };
   let stop = () => {};
@@ -33,11 +33,11 @@ function renderGame(type, box, { prize, burst }) {
           return d.y < 420;
         });
         g.font = "46px serif"; g.fillText("🧺", x, 385);
-        status.textContent = `Зловлено: ${score} з 10`;
+        status.textContent = L.caught(score);
         if (score >= 10) return win();
         requestAnimationFrame(step);
       });
-      status.textContent = "Води пальцем або мишкою";
+      status.textContent = L.catchHint;
     },
     memory() {
       const faces = ["❤️", "⭐", "🌸", "🎮", "🍕", "🐱"].flatMap(f => [f, f]).sort(() => Math.random() - .5);
@@ -54,7 +54,7 @@ function renderGame(type, box, { prize, burst }) {
         };
         grid.append(b);
       });
-      area.replaceChildren(grid); status.textContent = "Відкривай по дві картки";
+      area.replaceChildren(grid); status.textContent = L.memoryHint;
     },
     xo() {
       const grid = el("div", "game-grid xo"), lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
@@ -67,18 +67,54 @@ function renderGame(type, box, { prize, burst }) {
         if (over || cell.textContent) return;
         cell.textContent = "✕";
         if (has("✕")) { over = true; return win(); }
-        if (!free().length) return finish("Нічия. Ще раз?");
+        if (!free().length) return finish(L.xoDraw);
         // суперник: іноді блокує, іноді помиляється — щоб можна було виграти
         const spot = s => lines.map(l => l.map(i => cells[i])).map(l => l.filter(c => c.textContent === s).length === 2 && l.find(c => !c.textContent)).find(Boolean);
         const pickFree = free()[Math.floor(Math.random() * free().length)];
         (spot("◯") || (Math.random() < .6 && spot("✕")) || pickFree).textContent = "◯";
-        if (has("◯")) finish("Цього разу виграли нулики. Ще раз?");
-        else if (!free().length) finish("Нічия. Ще раз?");
+        if (has("◯")) finish(L.xoLost);
+        else if (!free().length) finish(L.xoDraw);
       });
-      grid.append(...cells); area.replaceChildren(grid); status.textContent = "Ти ходиш хрестиками";
+      grid.append(...cells); area.replaceChildren(grid); status.textContent = L.xoTurn;
+    },
+    puzzle() {
+      let picture = image;
+      if (!picture) {   // без фото складаємо намальоване серце
+        const c = Object.assign(document.createElement("canvas"), { width: 300, height: 300 }), g = c.getContext("2d");
+        const fill = g.createLinearGradient(0, 0, 300, 300); fill.addColorStop(0, "#f2a65a"); fill.addColorStop(1, "#8e1f2f");
+        const sky = g.createLinearGradient(300, 0, 0, 300); sky.addColorStop(0, "#f6ecd8"); sky.addColorStop(.5, "#7fd1c9"); sky.addColorStop(1, "#20333a");
+        g.fillStyle = sky; g.fillRect(0, 0, 300, 300);
+        "★✦❀☾♪✿❦✉∞".split("").forEach((ch, i) => { g.fillStyle = "#ffffffcc"; g.font = "34px serif"; g.fillText(ch, 18 + (i % 3) * 100, 40 + Math.floor(i / 3) * 100); });
+        g.fillStyle = fill; g.font = "270px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("♥", 150, 160);
+        picture = c.toDataURL();
+      }
+      const grid = el("div", "game-grid puzzle"), order = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      do order.sort(() => Math.random() - .5); while (order.every((v, i) => v === i));
+      let first = null, done = false;
+      const cells = order.map(() => el("button", "cell piece"));
+      const draw = () => cells.forEach((c, i) => {
+        c.style.backgroundImage = `url(${picture})`;
+        c.style.backgroundPosition = `${order[i] % 3 * 50}% ${Math.floor(order[i] / 3) * 50}%`;
+      });
+      cells.forEach((c, i) => c.onclick = () => {
+        if (done) return;
+        if (first === null) { first = i; return c.classList.add("picked"); }
+        [order[first], order[i]] = [order[i], order[first]];
+        cells[first].classList.remove("picked"); first = null; draw();
+        if (order.every((v, k) => v === k)) { done = true; win(); }
+      });
+      // картинку обрізаємо до квадрата, щоб шматочки не спотворювались
+      const img = new Image();
+      img.onload = () => {
+        const side = Math.min(img.width, img.height), c = Object.assign(document.createElement("canvas"), { width: 600, height: 600 });
+        c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 600, 600);
+        picture = c.toDataURL("image/jpeg", .85); draw();
+      };
+      img.src = picture;
+      grid.append(...cells); area.replaceChildren(grid); status.textContent = L.puzzleHint;
     },
   };
-  again.onclick = () => { stop(); again.textContent = "Спочатку"; games[type](); };
+  again.onclick = () => { stop(); again.textContent = L.again; games[type](); };
 }
 
 // Намальовані фонові картинки

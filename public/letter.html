@@ -185,6 +185,29 @@
   .game-grid.memory { grid-template-columns: repeat(4, 1fr); }
   .game-grid.xo { grid-template-columns: repeat(3, 1fr); }
   .cell { aspect-ratio: 1; font-size: 30px; border-radius: 10px; border: 1px solid var(--gold); background: var(--panel); color: var(--cream); }
+  .extra { flex: none; width: min(100%, 620px); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .extra h3 { font: italic 600 28px var(--serif); overflow-wrap: anywhere; }
+  .event { display: grid; grid-template-columns: 14px 1fr; gap: 14px; width: min(100%, 460px); text-align: left; }
+  .event i { position: relative; border-left: 1px solid var(--gold); margin-left: 6px; }
+  .event i::before { content: ""; position: absolute; left: -6px; top: 6px; width: 11px; height: 11px; border-radius: 50%; background: var(--gold); }
+  .event b { color: var(--gold); font: 600 19px var(--serif); }
+  .event p { font-size: 18px; overflow-wrap: anywhere; }
+  .event img { width: min(100%, 320px); margin-top: 8px; border-radius: 10px; display: block; }
+  .minis { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .mini { width: 108px; min-height: 92px; padding: 8px; border-radius: 10px; border: 1px solid var(--gold); background: var(--panel); color: var(--cream); display: flex; flex-direction: column; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+  .mini span { font-size: 30px; color: var(--gold); }
+  .mini.open { background: var(--gold); color: var(--night); }
+  .mini.open span { color: var(--night); }
+  .when-text { font: 500 24px/1.3 var(--hand); white-space: pre-line; overflow-wrap: anywhere; }
+  .when-text:empty { display: none; }
+  .scratchcard { position: relative; width: min(100%, 320px); aspect-ratio: 32 / 13; border-radius: 14px; overflow: hidden; background: var(--cream); color: var(--ink); display: grid; place-items: center; }
+  .scratchcard p { font: 600 24px var(--serif); padding: 10px; overflow-wrap: anywhere; }
+  .scratchcard canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; transition: opacity .8s; }
+  .scratchcard canvas.gone { opacity: 0; pointer-events: none; }
+  #reply textarea { width: min(100%, 420px); padding: 12px; border-radius: 12px; border: 1px solid var(--gold); background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--cream); font: 18px var(--serif); resize: vertical; }
+  .game-grid.puzzle { grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .piece { aspect-ratio: 1; border: 0; background-size: 300% 300%; cursor: pointer; }
+  .piece.picked { outline: 3px solid var(--gold); outline-offset: -3px; }
   .pictured .eyebrow, .pictured h1, .pictured .sub { text-shadow: 0 2px 10px #000c; }
 </style>
 </head>
@@ -234,13 +257,18 @@
 
 <section class="screen" id="note">
   <article class="letter" id="letter"></article>
+  <div class="extra" id="voice" hidden></div>
   <div class="eyebrow">Торкнись кожної картки</div>
   <div class="reasons" id="reasons"></div>
   <div class="gallery" id="gallery"></div>
+  <div class="extra" id="timeline" hidden></div>
+  <div class="extra" id="when" hidden></div>
   <div class="ticket" id="invite" hidden><div class="eyebrow">🎮 Запрошення в гру</div><h3 id="iGame"></h3><p id="iWhen"></p><p id="iWhere"></p><button class="btn" id="iYes">Я в грі!</button></div>
   <div class="game" id="game" hidden></div>
+  <div class="extra" id="scratch" hidden></div>
   <div class="question" id="question" hidden><p id="qText"></p><div><button class="btn" id="qYes"></button><button class="btn" id="qNo"></button></div></div>
   <p class="sub" id="days"></p>
+  <div class="extra" id="reply" hidden></div>
   <button class="btn" id="miss">Якщо скучаєш — натисни ✦</button>
 </section>
 
@@ -252,9 +280,12 @@
   </div>
 </section>
 
+<script src="i18n.js"></script>
+<script src="music.js"></script>
 <script src="shared.js"></script>
 <script src="scenes.js"></script>
 <script src="games.js"></script>
+<script src="extras.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 function main(C) {
@@ -278,18 +309,27 @@ function show(id) {
 document.querySelector("#home h1").textContent = C.title;
 document.querySelector("#home .sub").textContent = C.sub;
 document.querySelector("#intro p").textContent = C.intro;
-$("from").textContent = "Від: " + C.from;
+$("from").textContent = L.from + C.from;
+document.documentElement.lang = C.lang;
+document.querySelector("#home .eyebrow").textContent = L.brand;
+document.querySelector("#note > .eyebrow").textContent = L.cards;
+document.querySelector("#invite .eyebrow").textContent = L.invite;
+$("iYes").textContent = L.inGame;
+$("open").textContent = L.open;
+$("enter").textContent = L.enter;
+$("back").textContent = L.back;
 $("sheet").textContent = C.sheet;
 $("postmark").textContent = C.postmark;
 $("stampMark").textContent = C.stamp;
 $("miss").textContent = C.miss;
-$("to").innerHTML = "<small>Кому:</small>";
+$("to").innerHTML = "<small></small>";
+$("to").firstChild.textContent = L.to;
 $("to").append(NAME);
 const paragraph = (text, cls) => {
   const p = document.createElement("p");
   p.textContent = text; p.className = cls || ""; $("letter").append(p);
 };
-paragraph(new Date().toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" }), "date");
+paragraph(new Date().toLocaleDateString(L.locale, { day: "numeric", month: "long", year: "numeric" }), "date");
 LETTER.forEach(t => paragraph(t));
 paragraph(SIGN, "sign");
 paragraph(PS);
@@ -302,7 +342,7 @@ REASONS.forEach((t, i) => {
   $("reasons").append(b);
 });
 const days = Math.floor((Date.now() - new Date(SINCE)) / 864e5);
-if (SINCE && days > 0 && C.blocks.days) $("days").textContent = `Ми разом уже ${days} дн. — і це тільки початок.`;
+if (SINCE && days > 0 && C.blocks.days) $("days").textContent = L.days(days);
 else $("days").remove();
 
 let opening = false, timers = [];
@@ -653,7 +693,7 @@ sky.onpointerup = e => {
 };
 sky.onpointercancel = e => pointers.delete(e.pointerId);
 sky.addEventListener("wheel", e => { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * .0012)); }, { passive: false });
-$("hint").textContent = touch ? "Крути пальцем · наближай двома · торкнись неба" : "Крути мишкою · наближай коліщатком · клацни по небу";
+$("hint").textContent = touch ? L.hintTouch : L.hintMouse;
 
 $("miss").onclick = () => {
   if (!items.length) build();
@@ -693,11 +733,11 @@ if (C.invite.game) {
   $("iGame").textContent = C.invite.game;
   $("iWhen").textContent = C.invite.when && "🕒 " + C.invite.when;
   $("iWhere").textContent = C.invite.where && "📍 " + C.invite.where;
-  $("iYes").onclick = e => { $("iYes").textContent = "Супер! Напиши мені «в грі» ✌"; burst(e.clientX, e.clientY, 26); };
+  $("iYes").onclick = e => { $("iYes").textContent = L.inGameDone; burst(e.clientX, e.clientY, 26); };
 }
 if (C.game.type !== "none") {
   $("game").hidden = false;
-  renderGame(C.game.type, $("game"), { prize: C.game.prize, burst });
+  renderGame(C.game.type, $("game"), { prize: C.game.prize, burst, image: C.gallery[0]?.src || C.photo });
 }
 if (C.question.text) {
   $("question").hidden = false;
@@ -718,33 +758,25 @@ $("reasons").hidden = !REASONS.length;
 $("reasons").previousElementSibling.hidden = !REASONS.length;
 $("morph").hidden = !PHOTO;
 
-/* ---------- тиха мелодія (музична скринька) ---------- */
-let audio = null, playing = false, note_ = 0, tune;
-const TUNE = TUNES[C.tune][1];
-function chime() {
-  const f = TUNE[note_++ % TUNE.length];
-  if (!f) return;
-  [[f, .07], [f * 2, .02], [f / 2, .03]].forEach(([freq, vol]) => {
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(.0001, t + 2.2);
-    o.connect(g).connect(audio.destination);
-    o.start(t); o.stop(t + 2.3);
-  });
-}
+/* ---------- музика: мелодія або свій файл ---------- */
+const player = musicPlayer(C.tune, C.music);
+let playing = false;
 $("music").onclick = () => {
-  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   playing = !playing;
-  clearInterval(tune);
-  if (playing) { audio.resume(); chime(); tune = setInterval(chime, 520); }
-  $("music").textContent = playing ? "♫ грає" : "♫";
+  playing ? player.start() : player.stop();
+  $("music").textContent = playing ? L.musicOn : "♫";
 };
+let resume = false;   // поки звучить голосове, музика мовчить
+renderExtras(C, { $, burst, onVoice: on => {
+  if (on && playing) { resume = true; $("music").click(); }
+  else if (!on && resume) { resume = false; if (!playing) $("music").click(); }
+} });
 }
 
 /* ---------- звідки беремо лист: перегляд із редактора або зашифрований лист з сервера ---------- */
 function start_(raw) {
   const C = clean(raw);
+  L = I18N[C.lang];
   const root = document.documentElement.style, t = THEMES[C.theme];
   Object.entries({ night: t.night, panel: t.panel, deep: t.deep, gold: t.gold, paper1: PAPERS[C.paper][1], paper2: PAPERS[C.paper][2],
     seal: SEALS[C.seal][1], mark: JSON.stringify(C.mark), size: { s: .85, m: 1, l: 1.18 }[C.size], hand: `'${C.hand}', cursive`, serif: `'${C.serif}', Georgia, serif` })
@@ -755,7 +787,7 @@ function start_(raw) {
   if (C.backdrop !== "none" || C.bgPhoto) document.body.classList.add("pictured");
   const today = new Date().toLocaleDateString("sv-SE");
   if (C.openAt > today && !new URLSearchParams(location.search).has("preview"))
-    return oops(`Цей лист ще запечатаний 💌 Він відкриється ${new Date(C.openAt + "T00:00").toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}.`);
+    return oops(`Цей лист ще запечатаний 💌 Він відкриється ${new Date(C.openAt + "T00:00").toLocaleDateString(L.locale, { day: "numeric", month: "long" })}.`);
   main(C);
 }
 function oops(text) {

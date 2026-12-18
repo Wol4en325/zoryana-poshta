@@ -1,0 +1,32 @@
+// Написи інтерфейсу листа. Тексти самого листа автор пише сам.
+const LANGS = { uk: "Українська", en: "English", pl: "Polski" };
+const I18N = {
+  uk: { locale: "uk-UA", from: "Від: ", to: "Кому:", brand: "Зоряна пошта", open: "Відкрити лист", enter: "Прийняти ✦", cards: "Торкнись кожної картки",
+    invite: "🎮 Запрошення в гру", inGame: "Я в грі!", inGameDone: "Супер! Напиши мені «в грі» ✌", back: "← До листа",
+    hintTouch: "Крути пальцем · наближай двома · торкнись неба", hintMouse: "Крути мишкою · наближай коліщатком · клацни по небу",
+    days: n => `Ми разом уже ${n} дн. — і це тільки початок.`, musicOn: "♫ грає", voice: "🎙 Послухати голосове", pause: "⏸ Пауза",
+    story: "Наша історія", when: "Відкрий, коли…", scratch: "Зітри й дізнайся", replyTitle: "Відповісти", replyHint: "Напиши щось у відповідь…",
+    send: "Надіслати ✦", sent: "Надіслано ✓", replyFail: "Не вдалося надіслати. Спробуй ще раз.", replyPreview: "У перегляді відповідь не надсилається.",
+    games: { catch: "Злови сердечка", memory: "Знайди пари", xo: "Хрестики-нулики", puzzle: "Склади фото" }, play: "Грати", again: "Спочатку", win: "Перемога! 🎉",
+    catchHint: "Води пальцем або мишкою", caught: n => `Зловлено: ${n} з 10`, memoryHint: "Відкривай по дві картки", xoTurn: "Ти ходиш хрестиками",
+    xoDraw: "Нічия. Ще раз?", xoLost: "Цього разу виграли нулики. Ще раз?", puzzleHint: "Тисни на два шматочки, щоб поміняти їх місцями" },
+  en: { locale: "en-GB", from: "From: ", to: "To:", brand: "Star Mail", open: "Open the letter", enter: "Accept ✦", cards: "Tap every card",
+    invite: "🎮 Game invite", inGame: "I'm in!", inGameDone: "Great! Text me “I'm in” ✌", back: "← Back to letter",
+    hintTouch: "Drag to spin · pinch to zoom · tap the sky", hintMouse: "Drag to spin · scroll to zoom · click the sky",
+    days: n => `${n} days together, and this is only the beginning.`, musicOn: "♫ playing", voice: "🎙 Play voice message", pause: "⏸ Pause",
+    story: "Our story", when: "Open when…", scratch: "Scratch to reveal", replyTitle: "Reply", replyHint: "Write something back…",
+    send: "Send ✦", sent: "Sent ✓", replyFail: "Could not send. Try again.", replyPreview: "Replies are not sent in preview.",
+    games: { catch: "Catch the hearts", memory: "Find the pairs", xo: "Tic-tac-toe", puzzle: "Solve the photo" }, play: "Play", again: "Restart", win: "You win! 🎉",
+    catchHint: "Move with your finger or mouse", caught: n => `Caught: ${n} of 10`, memoryHint: "Flip two cards at a time", xoTurn: "You play ✕",
+    xoDraw: "A draw. Again?", xoLost: "◯ wins this time. Again?", puzzleHint: "Tap two pieces to swap them" },
+  pl: { locale: "pl-PL", from: "Od: ", to: "Dla:", brand: "Gwiezdna poczta", open: "Otwórz list", enter: "Przyjmij ✦", cards: "Dotknij każdej karty",
+    invite: "🎮 Zaproszenie do gry", inGame: "Wchodzę!", inGameDone: "Super! Napisz mi „wchodzę” ✌", back: "← Do listu",
+    hintTouch: "Obracaj palcem · przybliżaj dwoma · dotknij nieba", hintMouse: "Obracaj myszką · przybliżaj kółkiem · kliknij niebo",
+    days: n => `Jesteśmy razem już ${n} dni, a to dopiero początek.`, musicOn: "♫ gra", voice: "🎙 Odsłuchaj wiadomość", pause: "⏸ Pauza",
+    story: "Nasza historia", when: "Otwórz, gdy…", scratch: "Zdrap i sprawdź", replyTitle: "Odpowiedz", replyHint: "Napisz coś w odpowiedzi…",
+    send: "Wyślij ✦", sent: "Wysłano ✓", replyFail: "Nie udało się wysłać. Spróbuj ponownie.", replyPreview: "W podglądzie odpowiedź nie jest wysyłana.",
+    games: { catch: "Łap serduszka", memory: "Znajdź pary", xo: "Kółko i krzyżyk", puzzle: "Ułóż zdjęcie" }, play: "Graj", again: "Od nowa", win: "Wygrana! 🎉",
+    catchHint: "Ruszaj palcem lub myszką", caught: n => `Złapane: ${n} z 10`, memoryHint: "Odkrywaj po dwie karty", xoTurn: "Grasz krzyżykami",
+    xoDraw: "Remis. Jeszcze raz?", xoLost: "Tym razem wygrały kółka. Jeszcze raz?", puzzleHint: "Dotknij dwóch kawałków, aby je zamienić" },
+};
+let L = I18N.uk;

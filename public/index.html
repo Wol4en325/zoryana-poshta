@@ -34,6 +34,13 @@
   .thumb img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
   .thumb input { margin: 0; }
   #tabs { display: none; }
+  #cats { position: sticky; top: -22px; z-index: 3; background: #061318; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px -20px 0; padding: 10px 20px; border-bottom: 1px solid #e6bd7333; }
+  #cats button { padding: 7px 11px; font-size: 13px; }
+  .cat { display: none; }
+  .cat.on { display: block; }
+  .item { border: 1px solid #e6bd7340; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  .item input[type=text], .item textarea { margin: 0 0 6px; }
+  canvas.qr { display: block; width: 200px; height: 200px; margin: 10px 0; border-radius: 8px; image-rendering: pixelated; }
   
   @media (max-width: 860px) {
     body { grid-template-columns: 1fr; }
@@ -53,66 +60,18 @@
 
   <button type="button" id="reset">↺ Скинути все</button>
 
+  <nav id="cats"><button type="button" data-cat="start">✨ Старт</button><button type="button" data-cat="text">✍️ Текст</button><button type="button" data-cat="look">🎨 Вигляд</button><button type="button" data-cat="media">📷 Фото й звук</button><button type="button" data-cat="extra">🎁 Сюрпризи</button></nav>
+  <section class="cat" data-cat="start">
   <h2>✨ Скласти за описом</h2>
   <label>Напиши коротко, кому й з якої нагоди<textarea rows="3" id="wish" maxlength="600" placeholder="Напр.: мамі на день народження, любить квіти й каву, звати Оля"></textarea></label>
   <button type="button" id="generate">Скласти лист ✨</button>
   <p class="note" id="genNote">Складається із заготовок прямо в браузері. Натисни ще раз — буде інший варіант. Тексти можна підправити нижче.</p>
 
   <h2>Для кого</h2><div class="chips" id="templates"></div>
-  <h2>Тема й фон</h2><div class="chips" data-pick="theme"></div>
-  <div class="two" style="margin-top:12px">
-    <label>Свій колір фону<input type="color" data-color="bg"></label>
-    <label>Свій колір акценту<input type="color" data-color="accent"></label>
-  </div>
-  <button type="button" id="nocolor">Кольори з теми</button>
-  <h2>Задня картинка</h2><div class="chips" data-pick="backdrop"></div>
-  <div style="margin-top:8px"><label class="file" style="display:inline-block">Своє фото на фон<input type="file" id="bgfile" accept="image/*" hidden></label> <button type="button" id="nobg">Прибрати</button></div>
-  <p class="note" id="bgNote"></p>
-  <label style="margin-top:8px">Затемнення фону<input type="range" data-key="dim" min="0" max="85" style="width:100%"></label>
-
-  <h2>Запрошення пограти</h2>
-  <label>У яку гру (порожньо — без запрошення)<input type="text" data-inv="game" maxlength="60"></label>
-  <div class="two">
-    <label>Коли<input type="text" data-inv="when" maxlength="60"></label>
-    <label>Де<input type="text" data-inv="where" maxlength="60"></label>
-  </div>
-  <h2>Міні-гра в листі</h2><div class="chips" id="games"></div>
-  <label style="margin-top:8px">Що написати після перемоги<input type="text" id="prize" maxlength="120"></label>
-
-  <h2>Фінальна сцена</h2><div class="chips" data-pick="scene"></div>
-  <h2>Ефект на фоні</h2><div class="chips" data-pick="effect"></div>
-  <h2>Конверт</h2><div class="chips" data-pick="paper"></div>
-  <h2>Печатка</h2><div class="chips" data-pick="seal"></div><div class="chips" data-pick="mark" style="margin-top:8px"></div>
-  <h2>Марка</h2><div class="chips" data-pick="stamp"></div>
-  <h2>Шрифти</h2>
-  <label>Рукописний (сам лист)<select data-key="hand"></select></label>
-  <label>Заголовки<select data-key="serif"></select></label>
-  <h2>Що буде в листі</h2><div class="checks" id="blocks"></div>
-
-  <h2>Фото</h2>
-  <label class="file" style="display:inline-block">Вибрати фото<input type="file" id="photo" accept="image/*" hidden></label>
-  <button id="nophoto">Прибрати</button>
-  <p class="note" id="photoNote"></p>
-
-  <h2>Додаткові фото в листі (до 4)</h2>
-  <label class="file" style="display:inline-block">Додати фото<input type="file" id="more" accept="image/*" multiple hidden></label>
-  <div id="galleryList"></div>
-
-  <h2>Запитання в кінці</h2>
-  <label>Запитання (порожньо — без нього)<input type="text" data-q="text" maxlength="120" placeholder="Підеш зі мною на побачення?"></label>
-  <div class="two">
-    <label>Кнопка «так»<input type="text" data-q="yes" maxlength="24"></label>
-    <label>Кнопка «ні» (тікає)<input type="text" data-q="no" maxlength="24"></label>
-  </div>
-  <label>Що показати після «так»<input type="text" data-q="answer" maxlength="120"></label>
-
-  <h2>Дрібниці</h2>
-  <label>Мелодія<select data-key="tune"></select></label>
-  <div class="two">
-    <label>Значок при дотику<input type="text" data-key="tap" maxlength="2"></label>
-    <label>Не відкривати до дати<input type="date" data-key="openAt"></label>
-  </div>
-
+  <h2>Мова листа</h2><div class="chips" data-pick="lang"></div>
+  <p class="note">Перекладає кнопки й підписи. Свої тексти пиши тією мовою, якою треба.</p>
+  </section>
+  <section class="cat" data-cat="text">
   <h2>Конверт і вітання</h2>
   <div class="two">
     <label>Кому<input type="text" data-key="name" maxlength="40"></label>
@@ -146,6 +105,91 @@
   </div>
   <label>Заголовок над фото<input type="text" data-key="caption" maxlength="60"></label>
 
+  </section>
+  <section class="cat" data-cat="look">
+  <h2>Тема й фон</h2><div class="chips" data-pick="theme"></div>
+  <div class="two" style="margin-top:12px">
+    <label>Свій колір фону<input type="color" data-color="bg"></label>
+    <label>Свій колір акценту<input type="color" data-color="accent"></label>
+  </div>
+  <button type="button" id="nocolor">Кольори з теми</button>
+  <h2>Задня картинка</h2><div class="chips" data-pick="backdrop"></div>
+  <div style="margin-top:8px"><label class="file" style="display:inline-block">Своє фото на фон<input type="file" id="bgfile" accept="image/*" hidden></label> <button type="button" id="nobg">Прибрати</button></div>
+  <p class="note" id="bgNote"></p>
+  <label style="margin-top:8px">Затемнення фону<input type="range" data-key="dim" min="0" max="85" style="width:100%"></label>
+
+  <h2>Фінальна сцена</h2><div class="chips" data-pick="scene"></div>
+  <h2>Ефект на фоні</h2><div class="chips" data-pick="effect"></div>
+  <h2>Конверт</h2><div class="chips" data-pick="paper"></div>
+  <h2>Печатка</h2><div class="chips" data-pick="seal"></div><div class="chips" data-pick="mark" style="margin-top:8px"></div>
+  <h2>Марка</h2><div class="chips" data-pick="stamp"></div>
+  <h2>Шрифти</h2>
+  <label>Рукописний (сам лист)<select data-key="hand"></select></label>
+  <label>Заголовки<select data-key="serif"></select></label>
+  <h2>Що буде в листі</h2><div class="checks" id="blocks"></div>
+
+  </section>
+  <section class="cat" data-cat="media">
+  <h2>Фото</h2>
+  <label class="file" style="display:inline-block">Вибрати фото<input type="file" id="photo" accept="image/*" hidden></label>
+  <button id="nophoto">Прибрати</button>
+  <p class="note" id="photoNote"></p>
+
+  <h2>Додаткові фото в листі (до 4)</h2>
+  <label class="file" style="display:inline-block">Додати фото<input type="file" id="more" accept="image/*" multiple hidden></label>
+  <div id="galleryList"></div>
+
+  <h2>Голосове повідомлення</h2>
+  <button type="button" id="rec">● Записати</button>
+  <label class="file" style="display:inline-block">Або файл<input type="file" id="voicefile" accept=".mp3,.m4a,.ogg,.wav,.webm,.aac,audio/*" hidden></label>
+  <button type="button" id="novoice">Прибрати</button>
+  <audio id="voicePlay" controls hidden style="width:100%;margin-top:8px"></audio>
+  <p class="note" id="voiceNote"></p>
+
+  <h2>Наша історія (до 5 подій)</h2>
+  <div id="timelineList"></div>
+  <button type="button" id="addEvent">+ Подія</button>
+
+  <h2>Музика</h2>
+  <label>Мелодія<select data-key="tune"></select></label>
+  <button type="button" id="listen">▶ Прослухати</button>
+  <label>Або своя музика<input type="file" id="music" accept=".mp3,.m4a,.ogg,.wav,.webm,.aac,audio/*"></label>
+  <p class="note" id="musicNote"></p>
+  <button type="button" id="nomusic">Прибрати свою музику</button>
+  </section>
+  <section class="cat" data-cat="extra">
+  <h2>Запрошення пограти</h2>
+  <label>У яку гру (порожньо — без запрошення)<input type="text" data-inv="game" maxlength="60"></label>
+  <div class="two">
+    <label>Коли<input type="text" data-inv="when" maxlength="60"></label>
+    <label>Де<input type="text" data-inv="where" maxlength="60"></label>
+  </div>
+  <h2>Міні-гра в листі</h2><div class="chips" id="games"></div>
+  <label style="margin-top:8px">Що написати після перемоги<input type="text" id="prize" maxlength="120"></label>
+
+  <h2>Запитання в кінці</h2>
+  <label>Запитання (порожньо — без нього)<input type="text" data-q="text" maxlength="120" placeholder="Підеш зі мною на побачення?"></label>
+  <div class="two">
+    <label>Кнопка «так»<input type="text" data-q="yes" maxlength="24"></label>
+    <label>Кнопка «ні» (тікає)<input type="text" data-q="no" maxlength="24"></label>
+  </div>
+  <label>Що показати після «так»<input type="text" data-q="answer" maxlength="120"></label>
+
+  <h2>«Відкрий, коли…» (до 5 конвертів)</h2>
+  <div id="whenList"></div>
+  <button type="button" id="addWhen">+ Конверт</button>
+
+  <h2>Стерти й дізнатися</h2>
+  <label>Напис над карткою<input type="text" data-scratch="label" maxlength="60" placeholder="Тут для тебе подарунок"></label>
+  <label>Що під шаром (порожньо — без картки)<input type="text" data-scratch="text" maxlength="120" placeholder="Квиток у кіно 🎬"></label>
+
+  <h2>Дрібниці</h2>
+  <div class="two">
+    <label>Значок при дотику<input type="text" data-key="tap" maxlength="2"></label>
+    <label>Не відкривати до дати<input type="date" data-key="openAt"></label>
+  </div>
+
+  </section>
   <button id="save">Отримати посилання ✦</button>
   <p class="note">Лист шифрується у твоєму браузері. Прочитати його можна лише за посиланням, а змінити — лише за твоїм посиланням для редагування.</p>
   <div id="result"></div>
@@ -154,6 +198,9 @@
 <div id="view"><div id="stage"><iframe id="frame" title="Перегляд листа" allow="autoplay"></iframe></div><div id="bar"><button id="replay">↻ З початку</button><button data-device="">Авто</button><button data-device="390x780">Телефон</button><button data-device="1280x760">Комп’ютер</button></div></div>
 <button id="tabs">👁 Переглянути</button>
 
+<script src="i18n.js"></script>
+<script src="qr.js"></script>
+<script src="music.js"></script>
 <script src="shared.js"></script>
 <script src="scenes.js"></script>
 <script src="games.js"></script>
@@ -163,22 +210,32 @@ const $ = id => document.getElementById(id);
 const all = q => document.querySelectorAll(q);
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
-  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* немає місця — не страшно */ } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { // немає місця: чернетку зберігаємо хоча б без музики
+    if (v?.music || v?.voice) store.set(k, { ...v, music: "", musicName: "", voice: "" });
+  } },
 };
 Object.entries(GAME_LABELS).forEach(([k, label]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.dataset.g = k; b.onclick = () => { C.game.type = k; marks(); refresh(); }; document.getElementById("games").append(b); });
 const fresh = template => ({ ...structuredClone(TEMPLATES[template]), template });
+const media = () => ({ photo: C.photo, gallery: C.gallery, bgPhoto: C.bgPhoto, music: C.music, musicName: C.musicName,
+  voice: C.voice, timeline: C.timeline, openWhen: C.openWhen, scratch: C.scratch, lang: C.lang });
+let preview = null;
+function stopListen() { preview?.stop(); preview = null; $("listen").textContent = "▶ Прослухати"; }
+function showMusic() {
+  $("musicNote").textContent = C.music ? `Своя музика ✓ ${C.musicName} (грає замість мелодії)` : "MP3 можна будь-який: довгий обріжеться приблизно до 2 МБ. Інші формати — до 2 МБ.";
+  $("nomusic").hidden = !C.music;
+}
 let C = fresh("pair"), editing = null, timer;   // editing = { id, key, token }, якщо правимо готовий лист
 
 const CHOICES = {
   theme: Object.entries(THEMES).map(([k, v]) => [k, v.label]), effect: Object.entries(EFFECTS),
   paper: Object.entries(PAPERS).map(([k, v]) => [k, v[0]]), seal: Object.entries(SEALS).map(([k, v]) => [k, v[0]]),
-  mark: MARKS.map(x => [x, x]), backdrop: Object.entries(BACKDROPS), stamp: STAMPS.map(x => [x, x]), scene: Object.entries(SCENE_LABELS), size: Object.entries(SIZES),
+  mark: MARKS.map(x => [x, x]), backdrop: Object.entries(BACKDROPS), stamp: STAMPS.map(x => [x, x]), scene: Object.entries(SCENE_LABELS), size: Object.entries(SIZES), lang: Object.entries(LANGS),
 };
 const chip = (text, click) => Object.assign(document.createElement("button"), { type: "button", textContent: text, onclick: click });
 Object.entries(TEMPLATES).forEach(([k, t]) => {
   const b = chip(t.label, () => {
     if (C.template !== k && !confirm("Замінити тексти й оформлення на шаблон? Фото залишиться.")) return;
-    C = { ...fresh(k), photo: C.photo, gallery: C.gallery, bgPhoto: C.bgPhoto }; fill(); refresh();
+    C = { ...fresh(k), ...media() }; fill(); refresh();
   });
   b.dataset.v = k; $("templates").append(b);
 });
@@ -197,6 +254,7 @@ Object.entries(BLOCKS).forEach(([k, label]) => {
 
 function marks() {
   all("#games button").forEach(b => b.classList.toggle("on", b.dataset.g === C.game?.type));
+  stopListen(); showMusic();
   $("bgNote").textContent = C.bgPhoto ? "Своє фото на фоні ✓ (замінює картинку)" : "";
   all("#templates button").forEach(b => b.classList.toggle("on", b.dataset.v === C.template));
   all("[data-pick] button").forEach(b => b.classList.toggle("on", b.dataset.v === C[b.parentElement.dataset.pick]));
@@ -213,6 +271,9 @@ function fill() {
   all("[data-q]").forEach(e => e.value = C.question[e.dataset.q]);
   all("[data-color]").forEach(e => e.value = C[e.dataset.color] || THEMES[C.theme][e.dataset.color === "bg" ? "night" : "gold"]);
   $("lined").checked = !!C.lined;
+  C.timeline ||= []; C.openWhen ||= []; C.scratch ||= { label: "", text: "" }; C.lang ||= "uk";
+  all("[data-scratch]").forEach(e => e.value = C.scratch[e.dataset.scratch] || "");
+  showTimeline(); showWhen(); showVoice();
   showGallery();
   all("[data-key]").forEach(e => e.value = C[e.dataset.key]);
   all("[data-lines]").forEach(e => e.value = C[e.dataset.lines].join("\n"));
@@ -228,6 +289,81 @@ all("[data-q]").forEach(e => e.addEventListener("input", () => { C.question[e.da
 all("[data-color]").forEach(e => e.addEventListener("input", () => { C[e.dataset.color] = e.value; refresh(); }));
 $("nocolor").onclick = () => { C.bg = C.accent = ""; fill(); refresh(); };
 $("lined").onchange = () => { C.lined = $("lined").checked; refresh(); };
+
+/* ---------- вкладки ---------- */
+function openCat(name) {
+  all("#cats button").forEach(b => b.classList.toggle("on", b.dataset.cat === name));
+  all(".cat").forEach(c => c.classList.toggle("on", c.dataset.cat === name));
+  store.set("cat", name);
+}
+all("#cats button").forEach(b => b.onclick = () => openCat(b.dataset.cat));
+openCat(store.get("cat", "start"));
+
+/* ---------- списки: історія та конверти «відкрий, коли» ---------- */
+const field = (tag, value, placeholder, max, set) => {
+  const e = Object.assign(document.createElement(tag), { value: value || "", placeholder, maxLength: max });
+  if (tag === "input") e.type = "text";
+  e.oninput = () => { set(e.value); refresh(); };
+  return e;
+};
+const item = (...parts) => { const d = document.createElement("div"); d.className = "item"; d.append(...parts); return d; };
+function showTimeline() {
+  $("addEvent").hidden = C.timeline.length >= 5;
+  $("timelineList").replaceChildren(...C.timeline.map((t, i) => {
+    const file = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", hidden: true });
+    file.onchange = async () => { try { t.photo = await shrinkImage(file.files[0], 600, .72); showTimeline(); refresh(); } catch { alert("Не вдалося прочитати фото."); } };
+    return item(field("input", t.date, "Коли: 14 лютого", 24, v => t.date = v), field("input", t.text, "Що сталося", 140, v => t.text = v), file,
+      chip(t.photo ? "Фото ✓ замінити" : "Фото", () => file.click()), " ", chip("Прибрати", () => { C.timeline.splice(i, 1); showTimeline(); refresh(); }));
+  }));
+}
+function showWhen() {
+  $("addWhen").hidden = C.openWhen.length >= 5;
+  $("whenList").replaceChildren(...C.openWhen.map((w, i) => item(field("input", w.label, "Коли сумуєш", 40, v => w.label = v),
+    field("textarea", w.text, "Що прочитати в цю мить", 500, v => w.text = v), chip("Прибрати", () => { C.openWhen.splice(i, 1); showWhen(); refresh(); }))));
+}
+$("addEvent").onclick = () => { C.timeline.push({ date: "", text: "", photo: "" }); showTimeline(); };
+$("addWhen").onclick = () => { C.openWhen.push({ label: ["Коли сумуєш", "Коли погано", "Коли не спиться", "Коли радієш", "Коли сердишся"][C.openWhen.length], text: "" }); showWhen(); };
+all("[data-scratch]").forEach(e => e.addEventListener("input", () => { C.scratch[e.dataset.scratch] = e.value; refresh(); }));
+
+/* ---------- голосове ---------- */
+let recorder = null;
+function showVoice() {
+  $("voicePlay").hidden = !C.voice; $("novoice").hidden = !C.voice;
+  if (C.voice) { if ($("voicePlay").src !== C.voice) $("voicePlay").src = C.voice; } else $("voicePlay").removeAttribute("src");
+  $("voiceNote").textContent = C.voice ? "Голосове додано ✓" : "До 60 секунд. Браузер попросить доступ до мікрофона.";
+}
+const toDataURL = blob => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = fail; r.readAsDataURL(blob); });
+$("rec").onclick = async () => {
+  if (recorder) return recorder.stop();
+  stopListen();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const parts = [], started = Date.now();
+    recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+    const tick = setInterval(() => {
+      const sec = Math.floor((Date.now() - started) / 1000);
+      $("voiceNote").textContent = `Запис… ${sec} с`;
+      if (sec >= 60) recorder?.stop();
+    }, 300);
+    recorder.ondataavailable = e => parts.push(e.data);
+    recorder.onstop = async () => {
+      clearInterval(tick); stream.getTracks().forEach(t => t.stop());
+      const type = recorder.mimeType.split(";")[0] || "audio/webm";
+      recorder = null; $("rec").textContent = "● Записати";
+      const data = (await toDataURL(new Blob(parts, { type }))).replace(/^data:[^,]*,/, `data:${type};base64,`);
+      if (data.length >= 900_000) return $("voiceNote").textContent = "Запис вийшов завеликий. Запиши коротше.";
+      C.voice = data; showVoice(); refresh();
+    };
+    recorder.start(); $("rec").textContent = "■ Зупинити запис";
+  } catch { recorder = null; $("voiceNote").textContent = "Немає доступу до мікрофона. Дозволь його в браузері або вибери файл."; }
+};
+$("voicefile").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  if (file.size > 600_000) $("voiceNote").textContent = "Файл завеликий: до 600 КБ (приблизно хвилина голосового).";
+  else try { C.voice = (await readMusic(file)).data; showVoice(); refresh(); } catch (err) { $("voiceNote").textContent = err.message; }
+  e.target.value = "";
+};
+$("novoice").onclick = () => { C.voice = ""; showVoice(); refresh(); };
 
 async function shrinkImage(file, max, quality) {
   const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height));
@@ -317,14 +453,32 @@ function linkBox(title, url) {
 function showResult(l) {
   const box = Object.assign(document.createElement("div"), { className: "link" }), { view, edit } = links(l);
   const warn = Object.assign(document.createElement("p"), { className: "note", textContent: "Посилання для редагування збережи в себе й нікому не надсилай. Відновити його неможливо." });
-  box.append(linkBox("Надішли це отримувачу:", view), document.createElement("br"), linkBox("Твоє посилання для редагування:", edit), warn);
+  const holder = document.createElement("div");
+  const qr = chip("Показати QR-код", () => {
+    const c = Object.assign(document.createElement("canvas"), { className: "qr" });
+    drawQR(c, view);
+    const save = Object.assign(document.createElement("a"), { textContent: "Зберегти картинку", download: "lyst-qr.png", href: c.toDataURL() });
+    save.style.color = "#e6bd73";
+    holder.replaceChildren(c, save); qr.hidden = true;
+  });
+  box.append(linkBox("Надішли це отримувачу:", view), qr, holder, document.createElement("br"), linkBox("Твоє посилання для редагування:", edit), warn);
   $("result").replaceChildren(box);
 }
 function showMine() {
   const mine = store.get("mine", []);
   $("mine").replaceChildren(...(mine.length ? [Object.assign(document.createElement("h2"), { textContent: "Мої листи" })] : []), ...mine.map(l => {
     const box = Object.assign(document.createElement("div"), { className: "link", textContent: `${l.name} · ${l.date} ` });
-    box.append(chip("Редагувати", () => { location.hash = `edit=${l.id}.${l.key}.${l.token}`; }), " ", chip("Видалити", async () => {
+    const replies = document.createElement("div");
+    const show = chip("Відповіді", async () => {
+      try {
+        const list = (await api(`/${l.id}/replies`, { headers: { "x-edit-token": l.token } })).replies;
+        const texts = await Promise.all(list.map(async r => ({ at: r.at, text: (await decrypt(r.data, l.key)).text })));
+        replies.replaceChildren(...(texts.length ? texts : [{ text: "Поки немає відповідей." }]).map(r =>
+          Object.assign(document.createElement("p"), { textContent: (r.at ? new Date(r.at).toLocaleString("uk-UA", { dateStyle: "short", timeStyle: "short" }) + " — " : "") + String(r.text).slice(0, 600) })));
+      } catch { replies.textContent = "Не вдалося завантажити відповіді."; }
+    });
+    queueMicrotask(() => box.append(replies));
+    box.append(show, " ", chip("Редагувати", () => { location.hash = `edit=${l.id}.${l.key}.${l.token}`; }), " ", chip("Видалити", async () => {
       if (!confirm("Видалити лист назавжди? Посилання перестане працювати.")) return;
       try { await api("/" + l.id, { method: "DELETE", headers: { "x-edit-token": l.token } }); }
       catch (e) { if (e.status !== 404) return alert("Не вдалося видалити. Спробуй ще раз."); }
@@ -344,11 +498,30 @@ $("reset").onclick = () => {
   fill(); refresh(0);
 };
 
+$("listen").onclick = () => {
+  if (preview) return stopListen();
+  preview = musicPlayer(C.tune, C.music); preview.start(); $("listen").textContent = "■ Зупинити";
+};
+document.querySelector("[data-key=tune]").addEventListener("change", () => { if (preview) { stopListen(); $("listen").click(); } });
+$("music").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  stopListen(); $("musicNote").textContent = "Читаю файл…";
+  try {
+    const { data, cut } = await readMusic(file);
+    C.music = data; C.musicName = file.name.slice(0, 80); C.blocks.music = true;
+    fill(); refresh();
+    if (cut) $("musicNote").textContent += ". Пісня довга, тому взято лише її початок.";
+  } catch (err) { $("musicNote").textContent = err.message; }
+  e.target.value = "";
+};
+$("nomusic").onclick = () => { stopListen(); C.music = C.musicName = ""; showMusic(); refresh(); };
+
 $("save").onclick = async () => {
   const button = $("save"), label = button.textContent;
   button.disabled = true; button.textContent = "Зберігаю…";
   try {
     const letter = clean(C), key = editing?.key || newKey(), data = await encrypt(letter, key);
+    if (data.length > 5_600_000) throw Object.assign(new Error("big"), { status: 413 });
     if (editing) await api("/" + editing.id, { method: "PUT", headers: { "x-edit-token": editing.token }, body: data });
     else editing = { ...await api("", { method: "POST", body: data }), key };
     const mine = store.get("mine", []).filter(x => x.id !== editing.id);
@@ -359,7 +532,7 @@ $("save").onclick = async () => {
     button.textContent = "Зберегти зміни ✦";
   } catch (e) {
     button.textContent = label;
-    alert(e.status === 413 ? "Лист завеликий. Спробуй менше фото." : e.status === 429 ? "Забагато спроб. Зачекай хвилину." : "Не вдалося зберегти. Перевір інтернет і спробуй ще раз.");
+    alert(e.status === 413 ? "Лист завеликий. Прибери свою музику, голосове або частину фото." : e.status === 429 ? "Забагато спроб. Зачекай хвилину." : "Не вдалося зберегти. Перевір інтернет і спробуй ще раз.");
   }
   button.disabled = false;
 };
@@ -367,7 +540,7 @@ $("save").onclick = async () => {
 $("generate").onclick = () => {
   const wish = $("wish").value.trim();
   if (wish.length < 3) return $("genNote").textContent = "Напиши хоч пару слів: кому лист.";
-  C = clean({ ...makeLetter(wish), photo: C.photo, gallery: C.gallery, bgPhoto: C.bgPhoto, since: C.since });
+  C = clean({ ...makeLetter(wish), ...media(), since: C.since });
   fill(); refresh(0);
   $("genNote").textContent = "Готово ✓ Не те — натисни ще раз або підправ тексти нижче.";
   $("generate").textContent = "Інший варіант ↻";
