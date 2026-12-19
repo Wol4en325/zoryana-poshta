@@ -34,6 +34,10 @@
   .thumb img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
   .thumb input { margin: 0; }
   #tabs { display: none; }
+  #studio { position: fixed; inset: 0; z-index: 20; background: #020a0df2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; }
+  #studio[hidden], #studio [hidden] { display: none; }
+  #film { height: min(68dvh, 160vw); aspect-ratio: 9 / 16; border-radius: 16px; box-shadow: 0 0 0 2px #e6bd7366; }
+  #filmSave { background: #e6bd73; color: #061318; text-decoration: none; font-weight: 700; }
   #cats { position: sticky; top: -22px; z-index: 3; background: #061318; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px -20px 0; padding: 10px 20px; border-bottom: 1px solid #e6bd7333; }
   #cats button { padding: 7px 11px; font-size: 13px; }
   .cat { display: none; }
@@ -191,12 +195,19 @@
 
   </section>
   <button id="save">Отримати посилання ✦</button>
+  <button type="button" id="video" style="width:100%;margin-top:10px">🎬 Зберегти як відео</button>
+  <p class="note">Відео записується у твоєму браузері й нікуди не надсилається. Ігри, відповідь і галактика у ньому не інтерактивні. Хто матиме файл, той побачить весь лист.</p>
   <p class="note">Лист шифрується у твоєму браузері. Прочитати його можна лише за посиланням, а змінити — лише за твоїм посиланням для редагування.</p>
   <div id="result"></div>
   <div id="mine"></div>
 </div>
 <div id="view"><div id="stage"><iframe id="frame" title="Перегляд листа" allow="autoplay"></iframe></div><div id="bar"><button id="replay">↻ З початку</button><button data-device="">Авто</button><button data-device="390x780">Телефон</button><button data-device="1280x760">Комп’ютер</button></div></div>
 <button id="tabs">👁 Переглянути</button>
+<div id="studio" hidden>
+  <canvas id="film"></canvas>
+  <p id="filmNote"></p>
+  <div class="chips"><a id="filmSave" class="file" hidden>⬇ Завантажити</a><button type="button" id="filmShare" hidden>Поділитися</button><button type="button" id="filmClose">Скасувати</button></div>
+</div>
 
 <script src="i18n.js"></script>
 <script src="qr.js"></script>
@@ -205,6 +216,7 @@
 <script src="scenes.js"></script>
 <script src="games.js"></script>
 <script src="generator.js"></script>
+<script src="video.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const all = q => document.querySelectorAll(q);
@@ -535,6 +547,46 @@ $("save").onclick = async () => {
     alert(e.status === 413 ? "Лист завеликий. Прибери свою музику, голосове або частину фото." : e.status === 429 ? "Забагато спроб. Зачекай хвилину." : "Не вдалося зберегти. Перевір інтернет і спробуй ще раз.");
   }
   button.disabled = false;
+};
+
+/* ---------- відео ---------- */
+let filming = null, filmUrl = "";
+$("video").hidden = !canRecord();
+$("video").nextElementSibling.hidden = !canRecord();
+function closeStudio() {
+  filming?.abort(); filming = null;
+  if (filmUrl) URL.revokeObjectURL(filmUrl);
+  filmUrl = ""; $("studio").hidden = true;
+}
+$("filmClose").onclick = closeStudio;
+$("video").onclick = async () => {
+  stopListen(); closeStudio();
+  $("frame").removeAttribute("src");   // щоб перегляд не забирав ресурси під час запису
+  $("studio").hidden = false; $("filmSave").hidden = $("filmShare").hidden = true;
+  $("filmClose").textContent = "Скасувати"; $("filmNote").textContent = "Готую…";
+  const mine = filming = new AbortController();
+  try {
+    const letter = clean(C);
+    L = I18N[letter.lang];
+    const blob = await recordVideo(letter, $("film"), { signal: mine.signal, onProgress: (k, length) => {
+      $("filmNote").textContent = `Записую ${Math.round(k * 100)}% · лишилось ${Math.ceil(length * (1 - k))} с. Не згортай вкладку.`;
+    } });
+    if (mine.signal.aborted) return;
+    const ext = blob.type.includes("mp4") ? "mp4" : "webm", file = new File([blob], `lyst.${ext}`, { type: blob.type });
+    filmUrl = URL.createObjectURL(blob);
+    Object.assign($("filmSave"), { href: filmUrl, download: file.name, hidden: false });
+    if (navigator.canShare?.({ files: [file] })) {
+      $("filmShare").hidden = false;
+      $("filmShare").onclick = () => navigator.share({ files: [file] }).catch(() => {});
+    }
+    $("filmNote").textContent = `Готово ✓ ${(blob.size / 1048576).toFixed(1)} МБ` + (ext === "webm" ? ". Формат WebM: для TikTok чи iPhone краще записати в Chrome або Safari, які дають MP4." : "");
+    $("filmClose").textContent = "Закрити";
+  } catch (e) {
+    if (e.message === "abort") return;
+    console.error(e);
+    $("filmNote").textContent = e.message === "hidden" ? "Запис перервався: вкладку згорнули. Спробуй ще раз і не виходь з неї." : "Не вдалося записати відео в цьому браузері.";
+    $("filmClose").textContent = "Закрити";
+  } finally { if (filming === mine) { filming = null; refresh(0); } }
 };
 
 $("generate").onclick = () => {

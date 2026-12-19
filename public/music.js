@@ -119,3 +119,24 @@ async function readMusic(file) {
   });
   return { data, cut };
 }
+
+// уся мелодія одразу, у заданий вихід (для запису відео)
+function scheduleTune(audio, out, tune, start, length) {
+  const t = (TUNES[tune] || TUNES.box)[1], mel = t.mel.split(" "), bass = t.bass.split(" ");
+  const play = (name, freq, at, held) => {
+    const v = VOICES[name], end = at + (v.hold ? held : 0) + v.tail;
+    for (const [type, mult, volume] of v.parts) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.value = freq * mult;
+      g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(volume, at + v.attack);
+      if (v.hold) g.gain.setValueAtTime(volume, at + Math.max(v.attack, held * .8));
+      g.gain.exponentialRampToValueAtTime(.0001, end);
+      o.connect(g).connect(out); o.start(at); o.stop(end + .05);
+    }
+  };
+  for (let i = 0; i * t.step < length; i++) {
+    const at = start + i * t.step, note = mel[i % mel.length];
+    if (note !== "-" && note !== ".") { let hold = 1; while (mel[(i + hold) % mel.length] === "-" && hold < 8) hold++; play(t.voice, noteHz(note), at, hold * t.step); }
+    if (i % t.bar === 0) play("bass", noteHz(bass[(i / t.bar) % bass.length]), at, t.bar * t.step);
+  }
+}
